@@ -14,7 +14,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: sales-contract:1.4
+    image: sales-contract:1.5
     container_name: contract-web
     restart: unless-stopped
     ports:
