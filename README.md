@@ -62,12 +62,34 @@
 数据只存浏览器 localStorage，不会上传。换电脑、重装系统、清理浏览器数据前，先在「备份」页
 「导出备份」或「导出全部」，到新机器打开本文件后「导入备份」即可恢复。
 
+注意 localStorage 按「协议 + 地址 + 端口」隔离：本机双击文件打开（`file://`）和从 NAS 网页打开（`http://IP:8091`）是两套独立数据，互不相通，需要走「导出 / 导入」搬一次。
+
+## 部署（Docker / NAS）
+
+不想每次发文件给同事，就把它挂到 NAS 上，一个网址全员可用。链路和报价单生成器一致：**push 到 main → GitHub Actions 构建镜像 → NAS 上的 Watchtower 自动拉取重建**，以后改 HTML 只要 push，NAS 上不用动手。
+
+- 镜像 `ghcr.io/y-nanli/salescontract:latest`，容器 `contract-web`，端口 **8091**（8090 报价单、8088 送货单，别撞）
+- NAS 上只需要一个 `docker-compose.yml`：放到项目文件夹 → `docker compose up -d` → 打开 `http://NAS的IP:8091`
+- 本机想先验证构建：`docker compose -f deploy/compose-local.yml up -d --build`；只想改完立刻看效果，把它里面的 `volumes` 两行取消注释直接挂 HTML
+- 页面没更新时跑 `sh deploy/diagnose.sh`（只读，打印 7 段对照信息）
+
+完整的首次设置、镜像公开/登录、数据迁移、端口冲突、与报价单的 Watchtower 共存等，见 **[`部署说明.md`](部署说明.md)**。
+
 ## 文件
 
 | 文件 | 说明 |
 | --- | --- |
 | `销售合同生成器.html` | 全部程序（HTML + CSS + JS 内联，捷信通 logo 与合同章以 base64 内嵌，约 475 KB） |
 | `销售合同（空白模板）.docx` | 由本工具导出的空白合同，可直接在 Word / WPS 里填写打印；不用网页时用它 |
+| `Dockerfile` / `.dockerignore` | nginx:alpine 静态托管，镜像里只有 index.html |
+| `docker-compose.yml` | **NAS 用这个**：ghcr 镜像 + Watchtower 自动更新 |
+| `deploy/nginx.conf` | 不缓存、gzip、隐藏 nginx 版本 |
+| `deploy/compose-local.yml` | 本机构建 / 挂文件调试 |
+| `deploy/update.sh` | 手动强制更新（不等 Watchtower） |
+| `deploy/diagnose.sh` | 只读诊断，页面没更新时用 |
+| `.github/workflows/build-image.yml` | push main 自动构建推 ghcr |
+| `.env.example` | 镜像地址 / 端口 / 轮询间隔覆盖写法 |
+| `部署说明.md` | 部署、更新、验证、迁移、常见问题 |
 | `README.md` | 本说明 |
 
 ## 已知边界

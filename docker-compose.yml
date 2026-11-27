@@ -1,0 +1,40 @@
+# 销售合同生成器 v1.1 —— 跟着 GitHub 自动更新
+#
+# 本目录执行：docker compose up -d
+# 打开：http://这台机器的IP:8091
+#
+# 链路：push 到 GitHub main → Actions 构建镜像（约 1 分钟）→ Watchtower 每 5 分钟检查，
+#       发现镜像更新就自动拉取并重建容器。以后改 HTML 只要 push，NAS 不用动。
+#
+# 想本地改完立刻看效果（不等 Actions）：
+#     docker compose -f deploy/compose-local.yml up -d --build
+#
+# 端口刻意用 8091：报价单生成器占 8090、送货单生成器常用 8088，三个别混。
+# 数据存在访问者浏览器的 localStorage，按访问地址隔离；容器删了数据也还在。
+
+services:
+  web:
+    # 镜像地址走变量：同目录放 .env 写 CONTRACT_IMAGE=... 就能覆盖（见 .env.example）
+    image: ${CONTRACT_IMAGE:-ghcr.io/y-nanli/salescontract:latest}
+    container_name: contract-web
+    restart: unless-stopped
+    ports:
+      - "${CONTRACT_PORT:-8091}:80"
+    labels:
+      # 只让 Watchtower 跟踪带这个标签的容器
+      - com.centurylinklabs.watchtower.enable=true
+
+  watchtower:
+    # 同一台机器上如果已经跑着报价单生成器的 watchtower（quote-watchtower），
+    # 两个实例会重复扫描同一批带标签容器；这时把下面整段注释掉，保留那个就行 ——
+    # contract-web 带同样的标签，照样会被它更新。
+    image: containrrr/watchtower:latest
+    container_name: contract-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_POLL_INTERVAL=${WATCHTOWER_POLL_INTERVAL:-300}
+      - WATCHTOWER_CLEANUP=true
+      - TZ=Asia/Shanghai

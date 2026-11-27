@@ -1,0 +1,18 @@
+# 仓库内统一用 LF，防止 Windows 上的 CRLF 弄坏 NAS 上的 .sh 脚本
+# （Dockerfile 里的 RUN 也不会因为 \r 出怪错）
+* text=auto eol=lf
+
+*.sh   text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+
+# 图片 / 文档按二进制原样存
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.xlsx binary

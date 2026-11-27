@@ -4,3 +4,6 @@ Thumbs.db
 ~$*
 *.bak
 *.tmp
+
+# 部署本地配置
+.env
